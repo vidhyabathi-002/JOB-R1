@@ -195,6 +195,8 @@ const MapContainer: React.FC<MapContainerProps> = ({ jobs, matches, isScanning, 
         addMarkerImage('marker-local', '#E8A90F', 'storefront');
         addMarkerImage('marker-it-match', '#0f998b', 'auto_awesome');
         addMarkerImage('marker-local-match', '#E8A90F', 'auto_awesome');
+        addMarkerImage('marker-pending', '#94a3b8', 'pending_actions');
+        addMarkerImage('marker-rejected', '#e11d48', 'block');
 
         // Add 3D buildings if in 3D mode
         if (currentLayer === '3d') {
@@ -436,6 +438,7 @@ const MapContainer: React.FC<MapContainerProps> = ({ jobs, matches, isScanning, 
           id: job.id,
           category: job.category,
           urgent: job.urgent,
+          status: job.status || 'OPEN',
           matchScore: matches?.find(m => m.jobId === job.id)?.matchScore || 0,
           job: JSON.stringify(job)
         }
@@ -503,6 +506,10 @@ const MapContainer: React.FC<MapContainerProps> = ({ jobs, matches, isScanning, 
         layout: {
           'icon-image': [
             'case',
+            ['==', ['get', 'status'], 'PENDING'],
+            'marker-pending',
+            ['==', ['get', 'status'], 'REJECTED'],
+            'marker-rejected',
             ['>', ['get', 'matchScore'], 80],
             ['match', ['get', 'category'], JobCategory.IT, 'marker-it-match', 'marker-local-match'],
             ['match', ['get', 'category'], JobCategory.IT, 'marker-it', 'marker-local']

@@ -9,6 +9,7 @@ interface JobDetailsProps {
   onApply: () => void;
   onInitiateChat: () => void;
   onToggleSave: (jobId: string) => void;
+  onAdminAction?: (id: string, action: 'OPEN' | 'REJECTED') => void;
   isSaved: boolean;
   role: string;
   userSkills: string[];
@@ -16,7 +17,7 @@ interface JobDetailsProps {
   showToast: (msg: string) => void;
 }
 
-const JobDetails: React.FC<JobDetailsProps> = ({ job, onClose, onApply, onInitiateChat, onToggleSave, isSaved, role, userSkills, darkMode, showToast }) => {
+const JobDetails: React.FC<JobDetailsProps> = ({ job, onClose, onApply, onInitiateChat, onToggleSave, onAdminAction, isSaved, role, userSkills, darkMode, showToast }) => {
   const [matchResult, setMatchResult] = useState<{ score: number; feedback: string; actionableFeedback?: string[]; skillsMissing?: string[] } | null>(null);
   const [loading, setLoading] = useState(false);
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -288,19 +289,65 @@ const JobDetails: React.FC<JobDetailsProps> = ({ job, onClose, onApply, onInitia
                    </div>
 
                    <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
-                      <button 
-                        onClick={onApply}
-                        className="w-full py-4 bg-teal-600 dark:bg-teal-500 text-white font-black rounded-2xl shadow-xl shadow-teal-600/20 dark:shadow-teal-500/20 hover:scale-[1.03] transition-all mb-3 text-xs uppercase"
-                      >
-                        Apply Now
-                      </button>
-                      <button 
-                        onClick={onInitiateChat}
-                        className="w-full py-4 bg-white dark:bg-slate-800 text-teal-600 dark:text-teal-400 border border-teal-100 dark:border-teal-900/50 font-black rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-all flex items-center justify-center gap-2 text-xs uppercase"
-                      >
-                        <span className="material-symbols-outlined text-lg">forum</span>
-                        Direct Chat
-                      </button>
+                      {role === 'ADMIN' ? (
+                        <div className="flex flex-col gap-3">
+                           <button 
+                             onClick={() => onAdminAction && onAdminAction(job.id, 'OPEN')}
+                             className="w-full py-4 bg-emerald-600 dark:bg-emerald-500 text-white font-black rounded-2xl shadow-xl shadow-emerald-600/20 dark:shadow-emerald-500/20 hover:scale-[1.03] transition-all text-xs uppercase flex items-center justify-center gap-2"
+                           >
+                             <span className="material-symbols-outlined text-lg">check_circle</span>
+                             Approve Post
+                           </button>
+                           <button 
+                             onClick={() => onAdminAction && onAdminAction(job.id, 'REJECTED')}
+                             className="w-full py-4 bg-rose-600 dark:bg-rose-500 text-white font-black rounded-2xl shadow-xl shadow-rose-600/20 dark:shadow-rose-500/20 hover:scale-[1.03] transition-all text-xs uppercase flex items-center justify-center gap-2"
+                           >
+                             <span className="material-symbols-outlined text-lg">block</span>
+                             Reject Post
+                           </button>
+                        </div>
+                      ) : (
+                        <>
+                          <button 
+                            onClick={onApply}
+                            className="w-full py-4 bg-teal-600 dark:bg-teal-500 text-white font-black rounded-2xl shadow-xl shadow-teal-600/20 dark:shadow-teal-500/20 hover:scale-[1.03] transition-all mb-3 text-xs uppercase"
+                          >
+                            Apply Now
+                          </button>
+                          <button 
+                            onClick={onInitiateChat}
+                            className="w-full py-4 bg-white dark:bg-slate-800 text-teal-600 dark:text-teal-400 border border-teal-100 dark:border-teal-900/50 font-black rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-all flex items-center justify-center gap-2 text-xs uppercase"
+                          >
+                            <span className="material-symbols-outlined text-lg">forum</span>
+                            Direct Chat
+                          </button>
+                        </>
+                      )}
+                   </div>
+                </div>
+              ) : role === 'ADMIN' ? (
+                <div className="py-10 text-center flex flex-col items-center">
+                   <div className="w-12 h-12 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 rounded-2xl flex items-center justify-center mb-4 border border-slate-200 dark:border-slate-700">
+                     <span className="material-symbols-outlined font-black">shield_person</span>
+                   </div>
+                   <p className="text-xs text-slate-800 dark:text-slate-200 font-black uppercase mb-2 tracking-widest">Admin Oversight</p>
+                   <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold px-4 mb-6 leading-relaxed">Review the posting details on the left. You can override the status of this job directly from the map radar.</p>
+                   
+                   <div className="w-full flex gap-3 px-2">
+                     <button 
+                       onClick={() => onAdminAction && onAdminAction(job.id, 'OPEN')}
+                       className="flex-1 py-4 bg-emerald-600 dark:bg-emerald-500 text-white font-black rounded-2xl shadow-xl shadow-emerald-600/20 dark:shadow-emerald-500/20 hover:scale-[1.03] transition-all text-[10px] uppercase flex flex-col items-center justify-center gap-1"
+                     >
+                       <span className="material-symbols-outlined text-sm">check_circle</span>
+                       Approve
+                     </button>
+                     <button 
+                       onClick={() => onAdminAction && onAdminAction(job.id, 'REJECTED')}
+                       className="flex-1 py-4 bg-rose-600 dark:bg-rose-500 text-white font-black rounded-2xl shadow-xl shadow-rose-600/20 dark:shadow-rose-500/20 hover:scale-[1.03] transition-all text-[10px] uppercase flex flex-col items-center justify-center gap-1"
+                     >
+                       <span className="material-symbols-outlined text-sm">block</span>
+                       Reject
+                     </button>
                    </div>
                 </div>
               ) : (

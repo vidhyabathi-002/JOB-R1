@@ -10,6 +10,7 @@ import JobDetails from './components/JobDetails';
 import ProfileView from './components/ProfileView';
 import EmployerDashboard from './components/EmployerDashboard';
 import AdminPanel from './components/AdminPanel';
+import AdminSettings from './components/AdminSettings';
 import FilterOverlay from './components/FilterOverlay';
 import SuccessScreen from './components/SuccessScreen';
 import LocationSelection from './components/LocationSelection';
@@ -374,7 +375,7 @@ const App: React.FC = () => {
   });
 
   useEffect(() => {
-    let result = jobs.filter(j => j.status === 'OPEN');
+    let result = jobs.filter(j => role === 'ADMIN' ? true : j.status === 'OPEN');
     
     // Apply distance filter if location is enabled
     if (locationEnabled && user?.location) {
@@ -399,7 +400,7 @@ const App: React.FC = () => {
       result = result.filter(j => j.urgent);
     }
     setFilteredJobs(result);
-  }, [filters, jobs, locationEnabled, user?.location]);
+  }, [filters, jobs, locationEnabled, user?.location, role]);
 
   const handleApply = async (job: Job) => {
     if (!user) {
@@ -563,9 +564,10 @@ const App: React.FC = () => {
         const jobRef = doc(db, 'jobs', editingJob.id);
         await updateDoc(jobRef, {
           ...jobData,
+          status: 'PENDING',
           updatedAt: firestoreTimestamp()
         });
-        showToast('Broadcast updated in real-time!', 'SUCCESS');
+        showToast('Update sent to moderation queue!', 'SUCCESS');
       } else {
         const jobsRef = collection(db, 'jobs');
         await addDoc(jobsRef, {
@@ -573,10 +575,10 @@ const App: React.FC = () => {
           employerId: user.id,
           createdAt: firestoreTimestamp(),
           updatedAt: firestoreTimestamp(),
-          status: 'OPEN',
+          status: 'PENDING',
           applications_count: 0
         });
-        showToast('Role broadcasted to global radar!', 'SUCCESS');
+        showToast('Role sent to moderation queue!', 'SUCCESS');
       }
       setEditingJob(null);
       setView('EMPLOYER');
@@ -860,6 +862,13 @@ const App: React.FC = () => {
               onResumeUpload={handleResumeUpload} 
             />
           )}
+          {view === 'PROFILE' && role === 'ADMIN' && user && (
+            <AdminSettings 
+              user={user} 
+              onBack={() => handleViewChange('ADMIN')} 
+              showToast={showToast} 
+            />
+          )}
           {view === 'EMPLOYER' && role === 'EMPLOYER' && (
             <EmployerDashboard 
               user={user} 
@@ -881,7 +890,14 @@ const App: React.FC = () => {
               darkMode={darkMode}
             />
           )}
-          {view === 'ADMIN' && role === 'ADMIN' && <AdminPanel jobs={jobs} setJobs={setJobs} />}
+          {view === 'ADMIN' && role === 'ADMIN' && (
+            <AdminPanel 
+              jobs={jobs} 
+              setJobs={setJobs} 
+              role={role} 
+              user={user} 
+            />
+          )}
         </div>
 
         {activeJob && showDetailsModal && (
@@ -893,6 +909,7 @@ const App: React.FC = () => {
                 onApply={() => handleApply(activeJob)}
                 onInitiateChat={() => handleInitiateChat(activeJob.employerId || 'mock_employer', activeJob.company)}
                 onToggleSave={handleToggleSave}
+                onAdminAction={(id, status) => { handleUpdateStatus(id, status); setShowDetailsModal(false); showToast(`Job ${status === 'OPEN' ? 'Approved' : 'Rejected'}`); }}
                 isSaved={user?.savedJobs?.includes(activeJob.id) || false}
                 role={role}
                 userSkills={user?.skills || []}

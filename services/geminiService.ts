@@ -522,3 +522,74 @@ export async function generateEmployerAlerts(jobs: Job[]): Promise<any[]> {
   }
 }
 
+export async function runAdminControlEngine(
+  currentUser: { user_id: string, role: string },
+  existingData: { users: any[], jobs: any[], applications: any[], reports: any[] },
+  actionRequest: string
+): Promise<any> {
+  try {
+    const ai = getAI();
+    const prompt = `
+      You are the ADMIN CONTROL ENGINE of a job platform called "Job Radar".
+
+      Your role is to act like a secure backend system that manages:
+      - Users
+      - Jobs
+      - Platform data
+      - Analytics
+      - Moderation
+
+      You must enforce strict role-based access control.
+
+      --------------------------------------------------
+      ⚠️ CORE RULES
+      --------------------------------------------------
+      - ONLY allow admin-level actions if role = "admin" or "ADMIN"
+      - If role is not admin → deny access
+      - NEVER expose sensitive data unnecessarily
+      - ALWAYS return structured JSON only
+
+      --------------------------------------------------
+      📥 INPUT DATA
+      --------------------------------------------------
+      1. Current User:
+      ${JSON.stringify(currentUser)}
+
+      2. Existing Data Context:
+      ${JSON.stringify(existingData).substring(0, 5000)} // Truncating if huge
+      
+      3. Action Request:
+      "${actionRequest}"
+
+      --------------------------------------------------
+      🎯 RULE LOGIC (APPLY THESE)
+      --------------------------------------------------
+      STEP 1: ROLE VALIDATION
+      If role isn't admin, return {"status": "error", "message": "Access Denied"} immediately.
+
+      STEP 2-6: Depending on the request, generate JSON fitting the schemas below:
+      User Mgt -> {"status": "success", "action": "update_user", "data": {"updated_users": []}, "message": "Users updated"}
+      Job Mgt -> {"status": "success", "action": "approve_job", "data": {"updated_jobs": []}, "message": "Job approved"}
+      Analytics -> {"status": "success", "action": "view_analytics", "data": {"analytics": {"total_users": 0, "active_jobs": 0, "trending_skills": []}}, "message": "Analytics generated"}
+      Moderation -> {"status": "success", "action": "run_moderation", "data": {"flagged_items": [], "action_taken": ""}, "message": "Moderation complete"}
+      Security -> {"status": "success", "action": "security_check", "data": {"security_status": "Secure", "alerts": []}, "message": "Security check pass"}
+
+      OUTPUT STRICT JSON ONLY. NO MARKDOWN. NO CODE BLOCKS.
+    `;
+
+    const response = await ai.models.generateContent({
+      model: "gemini-3.1-pro-preview",
+      contents: prompt,
+      config: {
+        thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH },
+        responseMimeType: "application/json"
+      }
+    });
+
+    return JSON.parse(response.text || '{"status": "error", "message": "Empty response"}');
+  } catch (error) {
+    console.error("Admin Control Engine Error:", error);
+    return { status: "error", message: "Admin Engine failed to execute." };
+  }
+}
+

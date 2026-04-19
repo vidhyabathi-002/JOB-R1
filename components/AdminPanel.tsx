@@ -8,9 +8,11 @@ import { MOCK_JOBS } from '../constants';
 interface AdminPanelProps {
   jobs: Job[];
   setJobs: React.Dispatch<React.SetStateAction<Job[]>>;
+  role?: string;
+  user?: any;
 }
 
-const AdminPanel: React.FC<AdminPanelProps> = ({ jobs, setJobs }) => {
+const AdminPanel: React.FC<AdminPanelProps> = ({ jobs, setJobs, role, user }) => {
   const [selectedReview, setSelectedReview] = useState<Job | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [activeRegion, setActiveRegion] = useState('All Regions');
@@ -24,6 +26,7 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ jobs, setJobs }) => {
         const { id, ...jobData } = job;
         await setDoc(doc(db, 'jobs', id), {
           ...jobData,
+          status: 'PENDING',
           employerId: auth.currentUser?.uid || 'mock_employer_1'
         });
       }
@@ -38,16 +41,26 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ jobs, setJobs }) => {
   };
 
   const pendingJobs = jobs.filter(j => {
-    const isPending = j.status === 'PENDING' || j.id === '4';
+    const isPending = j.status === 'PENDING';
     if (activeRegion === 'All Regions') return isPending;
     return isPending && j.location.area.toLowerCase().includes(activeRegion.split(' ')[0].toLowerCase());
   });
 
-  const handleStatusChange = (id: string, status: 'OPEN' | 'CLOSED' | 'REJECTED') => {
-    setJobs(prev => prev.map(j => j.id === id ? { ...j, status } : j));
-    setSelectedReview(null);
-    setSuccessMessage(`Post successfully ${status === 'OPEN' ? 'approved' : status.toLowerCase()}`);
-    setTimeout(() => setSuccessMessage(null), 3000);
+  const handleStatusChange = async (id: string, status: 'OPEN' | 'CLOSED' | 'REJECTED') => {
+    try {
+      const { updateDoc } = await import('firebase/firestore');
+      const jobRef = doc(db, 'jobs', id);
+      await updateDoc(jobRef, { status });
+      
+      setJobs(prev => prev.map(j => j.id === id ? { ...j, status } : j));
+      setSelectedReview(null);
+      setSuccessMessage(`Post successfully ${status === 'OPEN' ? 'approved' : status.toLowerCase()}`);
+    } catch (e) {
+      console.error(e);
+      setSuccessMessage('Failed to update status in database.');
+    } finally {
+      setTimeout(() => setSuccessMessage(null), 3000);
+    }
   };
 
   return (
@@ -64,10 +77,10 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ jobs, setJobs }) => {
 
       {/* Moderation Queue */}
       <div className="flex-1 overflow-y-auto p-10">
-        <div className="max-w-4xl mx-auto">
-          <div className="mb-12 flex justify-between items-end">
+        <div className="max-w-4xl mx-auto space-y-12">
+          <div className="flex justify-between items-end">
             <div>
-              <h1 className="text-4xl font-black text-slate-900 dark:text-white tracking-tight">Chennai Quality Queue</h1>
+              <h1 className="text-4xl font-black text-slate-900 dark:text-white tracking-tight">Admin Control Engine</h1>
               <p className="text-slate-500 dark:text-slate-400 font-bold mt-2">Security oversight for the regional job network.</p>
             </div>
             <button 
@@ -80,23 +93,27 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ jobs, setJobs }) => {
             </button>
           </div>
 
-          <div className="flex gap-3 mb-8 overflow-x-auto pb-4 scrollbar-hide">
-            {['All Regions', 'IT', 'Retail', 'Guindy', 'Ambattur'].map(chip => (
-              <button 
-                key={chip} 
-                onClick={() => setActiveRegion(chip)}
-                className={`px-5 py-2.5 border text-xs font-black uppercase tracking-widest rounded-2xl transition-all shrink-0 ${
-                  activeRegion === chip 
-                    ? 'bg-teal-600 border-teal-600 text-white shadow-lg shadow-teal-600/20' 
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-teal-600 dark:hover:border-teal-400'
-                }`}
-              >
-                {chip}
-              </button>
-            ))}
-          </div>
+          <div>
+            <div className="flex justify-between items-end mb-6">
+              <h2 className="text-2xl font-black text-slate-900 dark:text-white">Moderation Queue</h2>
+            </div>
+            <div className="flex gap-3 mb-8 overflow-x-auto pb-4 scrollbar-hide">
+              {['All Regions', 'IT', 'Retail', 'Guindy', 'Ambattur'].map(chip => (
+                <button 
+                  key={chip} 
+                  onClick={() => setActiveRegion(chip)}
+                  className={`px-5 py-2.5 border text-xs font-black uppercase tracking-widest rounded-2xl transition-all shrink-0 ${
+                    activeRegion === chip 
+                      ? 'bg-teal-600 border-teal-600 text-white shadow-lg shadow-teal-600/20' 
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-teal-600 dark:hover:border-teal-400'
+                  }`}
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
 
-          <div className="bg-white dark:bg-slate-900 rounded-[40px] border border-slate-100 dark:border-slate-800 shadow-xl overflow-hidden transition-colors duration-300">
+            <div className="bg-white dark:bg-slate-900 rounded-[40px] border border-slate-100 dark:border-slate-800 shadow-xl overflow-hidden transition-colors duration-300">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800">
@@ -146,6 +163,7 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ jobs, setJobs }) => {
             </table>
           </div>
         </div>
+      </div>
       </div>
 
       {/* Detail Review Panel */}

@@ -107,8 +107,12 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ jobs, user, onNav
                   <div className="bg-white/20 dark:bg-slate-800/40 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/30 dark:border-slate-700/50">
                     <p className="text-[10px] font-black text-white uppercase tracking-[0.2em]">{job.category}</p>
                   </div>
-                  <div className={`px-4 py-1.5 rounded-full backdrop-blur-md border text-[10px] font-black uppercase tracking-[0.2em] ${job.status === 'OPEN' ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border-rose-500/30'}`}>
-                    {job.status}
+                  <div className={`px-4 py-1.5 rounded-full backdrop-blur-md border text-[10px] font-black uppercase tracking-[0.2em] ${
+                    job.status === 'OPEN' ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 
+                    job.status === 'PENDING' ? 'bg-amber-500/20 text-amber-400 border-amber-500/30' : 
+                    'bg-rose-500/20 text-rose-400 border-rose-500/30'
+                  }`}>
+                    {job.status === 'PENDING' ? 'WAITING FOR ADMIN' : job.status}
                   </div>
                 </div>
                 
@@ -149,11 +153,16 @@ const EmployerDashboard: React.FC<EmployerDashboardProps> = ({ jobs, user, onNav
                 <div className="flex gap-3">
                   <button onClick={() => onNavigate('APPLICANTS')} className="flex-1 py-4.5 bg-slate-900 dark:bg-teal-600 text-white font-black rounded-[24px] text-xs uppercase tracking-widest hover:bg-slate-800 dark:hover:bg-teal-500 transition-all active:scale-95">Manage Applicants</button>
                   <button 
-                    onClick={() => onUpdateStatus(job.id, job.status === 'OPEN' ? 'CLOSED' : 'OPEN')}
-                    className={`px-7 py-4.5 rounded-[24px] font-black transition-all flex items-center justify-center gap-2 border ${job.status === 'OPEN' ? 'bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 border-amber-100 dark:border-amber-900/30' : 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 border-emerald-100 dark:border-emerald-900/30'}`}
+                    onClick={() => job.status !== 'PENDING' && job.status !== 'REJECTED' && onUpdateStatus(job.id, job.status === 'OPEN' ? 'CLOSED' : 'OPEN')}
+                    disabled={job.status === 'PENDING' || job.status === 'REJECTED'}
+                    className={`px-7 py-4.5 rounded-[24px] font-black transition-all flex items-center justify-center gap-2 border ${
+                      job.status === 'PENDING' || job.status === 'REJECTED' ? 'bg-slate-50 dark:bg-slate-800/50 text-slate-400 border-slate-200 dark:border-slate-700 opacity-50 cursor-not-allowed' :
+                      job.status === 'OPEN' ? 'bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 border-amber-100 dark:border-amber-900/30 hover:bg-amber-100 dark:hover:bg-amber-900/40' : 
+                      'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 border-emerald-100 dark:border-emerald-900/30 hover:bg-emerald-100 dark:hover:bg-emerald-900/40'
+                    }`}
                   >
-                    <span className="material-symbols-outlined text-lg">{job.status === 'OPEN' ? 'block' : 'check_circle'}</span>
-                    <span className="text-[10px] uppercase tracking-widest font-black leading-none">{job.status === 'OPEN' ? 'Pause' : 'Resume'}</span>
+                    <span className="material-symbols-outlined text-lg">{job.status === 'PENDING' ? 'hourglass_empty' : job.status === 'REJECTED' ? 'warning' : job.status === 'OPEN' ? 'block' : 'check_circle'}</span>
+                    <span className="text-[10px] uppercase tracking-widest font-black leading-none">{job.status === 'PENDING' ? 'Awaiting' : job.status === 'REJECTED' ? 'Blocked' : job.status === 'OPEN' ? 'Pause' : 'Resume'}</span>
                   </button>
                 </div>
               </div>
